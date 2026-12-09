@@ -54,6 +54,11 @@ class Gmail:
             userId="me", id=message_id, body={"addLabelIds": [self.label_ids[name]]}
         ).execute()
 
+    def remove_label_from_thread(self, thread_id: str, name: str) -> None:
+        self.users.threads().modify(
+            userId="me", id=thread_id, body={"removeLabelIds": [self.label_ids[name]]}
+        ).execute()
+
     def is_escalated(self, thread: dict) -> bool:
         label_id = self.label_ids[ESCALATED_LABEL]
         return any(label_id in m.get("labelIds", []) for m in thread["messages"])
