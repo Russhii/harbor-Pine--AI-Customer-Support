@@ -1,32 +1,35 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   createKBEntry,
   deleteKBEntry,
   fetchKBEntries,
   updateKBEntry,
-  type KBEntry,
 } from '../api';
 
-export function KnowledgeBaseView({ refreshKey }: { refreshKey: number }) {
-  const [entries, setEntries] = useState<KBEntry[]>([]);
-  const [sectionFilter, setSectionFilter] = useState<string>('all');
-  const [editingId, setEditingId] = useState<number | null>(null);
+export function KnowledgeBaseView({ refreshKey }) {
+  const [entries, setEntries] = useState([]);
+  const [sectionFilter, setSectionFilter] = useState('all');
+  const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({ section: '', title: '', content: '' });
   const [newForm, setNewForm] = useState({ section: '', title: '', content: '' });
   const [showNew, setShowNew] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    setError(null);
-    fetchKBEntries()
-      .then((rows) => {
-        if (!cancelled) setEntries(rows);
-      })
-      .catch((err) => {
+    async function load() {
+      try {
+        const rows = await fetchKBEntries();
+        if (!cancelled) {
+          setEntries(rows);
+          setError(null);
+        }
+      } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load KB');
-      });
+      }
+    }
+    load();
     return () => {
       cancelled = true;
     };
@@ -45,7 +48,7 @@ export function KnowledgeBaseView({ refreshKey }: { refreshKey: number }) {
     [entries, sectionFilter],
   );
 
-  async function handleCreate(e: FormEvent) {
+  async function handleCreate(e) {
     e.preventDefault();
     setSaving(true);
     setError(null);
@@ -61,12 +64,12 @@ export function KnowledgeBaseView({ refreshKey }: { refreshKey: number }) {
     }
   }
 
-  function startEdit(entry: KBEntry) {
+  function startEdit(entry) {
     setEditingId(entry.id);
     setEditForm({ section: entry.section, title: entry.title, content: entry.content });
   }
 
-  async function handleUpdate(e: FormEvent, id: number) {
+  async function handleUpdate(e, id) {
     e.preventDefault();
     setSaving(true);
     setError(null);
@@ -81,7 +84,7 @@ export function KnowledgeBaseView({ refreshKey }: { refreshKey: number }) {
     }
   }
 
-  async function handleDelete(id: number) {
+  async function handleDelete(id) {
     setError(null);
     try {
       await deleteKBEntry(id);

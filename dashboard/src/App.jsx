@@ -6,20 +6,15 @@ import { KnowledgeBaseView } from './components/KnowledgeBaseView';
 import { LoginView } from './components/LoginView';
 import { TicketsView } from './components/TicketsView';
 
-type Tab = 'tickets' | 'events' | 'kb';
-
 export function App() {
-  const [username, setUsername] = useState<string | null>(null);
-  const [checkingAuth, setCheckingAuth] = useState(true);
-  const [tab, setTab] = useState<Tab>('tickets');
+  const [username, setUsername] = useState(null);
+  const [checkingAuth, setCheckingAuth] = useState(() => Boolean(getStoredToken()));
+  const [tab, setTab] = useState('tickets');
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     const token = getStoredToken();
-    if (!token) {
-      setCheckingAuth(false);
-      return;
-    }
+    if (!token) return;
     fetchMe()
       .then((u) => setUsername(u.username))
       .catch(() => clearStoredToken())

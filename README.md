@@ -95,7 +95,7 @@ ai-customer-support/
 │   ├── main.py              # FastAPI app + CORS + StaticFiles mount
 │   ├── pipeline.py          # End-to-end message handler
 │   └── poller.py            # Background Gmail polling loop
-├── dashboard/               # React + TypeScript + Vite support dashboard
+├── dashboard/               # React + JavaScript + Vite support dashboard
 ├── evals/
 │   ├── golden_emails.py     # 18 golden test cases
 │   └── run_evals.py         # pydantic-evals runner
@@ -138,16 +138,16 @@ cd ..
 
 ### 4. Run Services
 
-- **API + built React dashboard** (`http://127.0.0.1:8000`):
+- **API + built React dashboard + automatic Gmail poller** (`http://127.0.0.1:8000`):
   ```bash
   uv run uvicorn app.main:app --reload
   ```
-- **React dev server** (hot reload at `http://localhost:5173`, proxied to `:8000`):
+- **React dev server** (optional, hot reload at `http://localhost:5173`, proxied to `:8000`):
   ```bash
   cd dashboard
   npm run dev
   ```
-- **Gmail poller**:
+- **Standalone Gmail poller** (optional, if running with `ENABLE_POLLER=false` on the API server):
   ```bash
   uv run python -m app.poller
   ```

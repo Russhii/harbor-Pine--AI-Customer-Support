@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { fetchEvents, retryEvent, type EventRecord, type EventStatus } from '../api';
+import { fetchEvents, retryEvent } from '../api';
 
-const STATUS_FILTERS: Array<{ label: string; value?: EventStatus }> = [
+const STATUS_FILTERS = [
   { label: 'All' },
   { label: 'Failed', value: 'failed' },
   { label: 'Processed', value: 'processed' },
@@ -9,33 +9,34 @@ const STATUS_FILTERS: Array<{ label: string; value?: EventStatus }> = [
   { label: 'Processing', value: 'processing' },
 ];
 
-export function EventsView({ refreshKey }: { refreshKey: number }) {
-  const [statusFilter, setStatusFilter] = useState<EventStatus | undefined>(undefined);
-  const [events, setEvents] = useState<EventRecord[]>([]);
+export function EventsView({ refreshKey }) {
+  const [statusFilter, setStatusFilter] = useState(undefined);
+  const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [retryingId, setRetryingId] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [retryingId, setRetryingId] = useState(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    fetchEvents(statusFilter)
-      .then((rows) => {
+    async function load() {
+      setLoading(true);
+      setError(null);
+      try {
+        const rows = await fetchEvents(statusFilter);
         if (!cancelled) setEvents(rows);
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load events');
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    }
+    load();
     return () => {
       cancelled = true;
     };
   }, [statusFilter, refreshKey]);
 
-  async function handleRetry(id: number) {
+  async function handleRetry(id) {
     setRetryingId(id);
     setError(null);
     try {

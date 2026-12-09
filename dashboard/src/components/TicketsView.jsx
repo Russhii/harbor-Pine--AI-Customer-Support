@@ -1,51 +1,45 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import {
-  fetchTicketDetail,
-  fetchTickets,
-  sendTicketReply,
-  type Ticket,
-  type TicketDetail,
-  type TicketStatus,
-} from '../api';
+import { useEffect, useState } from 'react';
+import { fetchTicketDetail, fetchTickets, sendTicketReply } from '../api';
 
-const STATUS_FILTERS: Array<{ label: string; value?: TicketStatus }> = [
+const STATUS_FILTERS = [
   { label: 'All' },
   { label: 'Escalated', value: 'escalated' },
   { label: 'Open', value: 'open' },
   { label: 'Answered', value: 'answered' },
 ];
 
-export function TicketsView({ refreshKey }: { refreshKey: number }) {
-  const [statusFilter, setStatusFilter] = useState<TicketStatus | undefined>('escalated');
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [detail, setDetail] = useState<TicketDetail | null>(null);
+export function TicketsView({ refreshKey }) {
+  const [statusFilter, setStatusFilter] = useState('escalated');
+  const [tickets, setTickets] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [detail, setDetail] = useState(null);
   const [replyBody, setReplyBody] = useState('');
   const [loadingList, setLoadingList] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoadingList(true);
-    setError(null);
-    fetchTickets(statusFilter)
-      .then((rows) => {
+    async function load() {
+      setLoadingList(true);
+      setError(null);
+      try {
+        const rows = await fetchTickets(statusFilter);
         if (cancelled) return;
         setTickets(rows);
-        if (rows.length > 0 && !rows.some((r) => r.id === selectedId)) {
-          setSelectedId(rows[0].id);
-        } else if (rows.length === 0) {
+        if (rows.length === 0) {
           setSelectedId(null);
           setDetail(null);
+        } else {
+          setSelectedId((prev) => (rows.some((r) => r.id === prev) ? prev : rows[0].id));
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load tickets');
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoadingList(false);
-      });
+      }
+    }
+    load();
     return () => {
       cancelled = true;
     };
@@ -66,7 +60,7 @@ export function TicketsView({ refreshKey }: { refreshKey: number }) {
     };
   }, [selectedId, refreshKey]);
 
-  async function handleReply(e: FormEvent) {
+  async function handleReply(e) {
     e.preventDefault();
     if (!detail || !replyBody.trim()) return;
     setSending(true);
